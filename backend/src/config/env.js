@@ -1,17 +1,28 @@
-import 'dotenv/config';
 
-const jwtSecret = process.env.JWT_SECRET;
-if (!jwtSecret || jwtSecret.length < 32) {
-  throw new Error('JWT_SECRET is missing or too short. Set a random value of 32+ characters in .env');
+import dotenv from "dotenv";
+
+dotenv.config();
+
+const port = Number(process.env.PORT || 5000);
+
+if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("Invalid PORT in environment variables");
 }
 
 export const env = {
-  jwtSecret,
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
+    nodeEnv: process.env.NODE_ENV || "development",
 
-  jwtRememberExpiresIn: process.env.JWT_REMEMBER_EXPIRES_IN || '30d',
-  port: Number(process.env.PORT) || 4000,
+    port,
 
-  dbPath: process.env.DB_PATH || '../database/hemocare.db',
-  corsOrigin: process.env.CORS_ORIGIN || '*',
+    corsOrigin: process.env.CORS_ORIGIN || "*",
+
+    jwtSecret: process.env.JWT_SECRET,
+
+    jwtExpiresIn: process.env.JWT_EXPIRES_IN || "1d",
+
+    dbPath: process.env.DB_PATH || "./data/hemocare.db"
 };
+
+if (!env.jwtSecret) {
+    throw new Error("JWT_SECRET is missing from environment variables");
+}
