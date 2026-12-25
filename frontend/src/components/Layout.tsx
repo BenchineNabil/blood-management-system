@@ -13,7 +13,7 @@ const NAV_ITEMS: NavItem[] = [
   { screen: 'Donneurs', icon: 'users' },
   { screen: 'Registre des poches', icon: 'drop' },
   { screen: 'Sortie', icon: 'arrow' },
-  { screen: 'Questionnaire', icon: 'clipboard' },
+
   { screen: 'Statistiques', icon: 'chart' },
   { screen: 'Paramètres', icon: 'settings' },
 ];
@@ -24,7 +24,7 @@ const NAV_LABELS: Record<Screen, TranslationKey> = {
   'Donneurs': 'nav_donors',
   'Registre des poches': 'nav_register',
   'Sortie': 'nav_issue',
-  'Questionnaire': 'nav_questionnaire',
+ 
   'Statistiques': 'nav_stats',
   'Paramètres': 'nav_settings',
 };
