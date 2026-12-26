@@ -1,3 +1,4 @@
+import { donorService } from '@/services/donorService';
 import { useState, useEffect, useCallback } from 'react';
 import { bagService } from '@/services/bagService';
 import { settingsService } from '@/services/settingsService';
@@ -38,6 +39,11 @@ export function RegistreDesPoches() {
   const [shelfLife, setShelfLife] = useState(35);
   const [detailBag, setDetailBag] = useState<BagAPI | null>(null);
 
+  const [donorCode, setDonorCode] = useState('');
+  const [selectedDonorId, setSelectedDonorId] = useState<number | null>(null);
+  const [donorLoading, setDonorLoading] = useState(false);
+  const [donorError, setDonorError] = useState<string | null>(null);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -67,6 +73,9 @@ export function RegistreDesPoches() {
     const f = emptyForm();
     f.code = nextCode();
     setForm(f);
+    setDonorCode('');
+    setSelectedDonorId(null);
+    setDonorError(null);
     setMode('form');
     setFormError(null);
   };
@@ -76,7 +85,55 @@ export function RegistreDesPoches() {
     ? calculateAge(form.dateNaissance, form.datePrelevement)
     : null;
 
+  const handleDonorLookup = async () => {
+    const donorNumber = Number(donorCode);
+
+    if (!donorCode.trim() || !Number.isInteger(donorNumber) || donorNumber <= 0) {
+      setDonorError('Veuillez saisir un code donneur valide.');
+      return;
+    }
+
+    setDonorLoading(true);
+    setDonorError(null);
+    setSelectedDonorId(null);
+
+    try {
+      const donor = await donorService.getById(donorNumber);
+
+      if (!donor) {
+        setDonorError('Aucun donneur trouvé avec ce code.');
+        return;
+      }
+
+      const bloodGroup = donor.blood_type
+        ?.replace('+', ' Pos')
+        .replace('-', ' Nég');
+
+      if (!bloodGroup || !BLOOD_GROUPS.some(g => g === bloodGroup)) {
+        setDonorError('Le groupe sanguin de ce donneur est invalide.');
+        return;
+      }
+
+      setForm(f => ({
+        ...f,
+        dateNaissance: donor.date_of_birth,
+        sexe: donor.sex,
+        groupage: bloodGroup as BloodGroup,
+      }));
+
+      setSelectedDonorId(donor.donor_id);
+    } catch (e) {
+      setDonorError((e as Error).message ?? 'Erreur lors de la recherche du donneur.');
+    } finally {
+      setDonorLoading(false);
+    }
+  };
+
   const saveForm = async () => {
+    if (selectedDonorId === null) {
+      setFormError('Veuillez rechercher et sélectionner un donneur.');
+      return;
+    }
     if (!form.groupage || !form.sexe || !form.type || !form.site) {
       setFormError('Tous les champs obligatoires doivent être remplis.');
       return;
@@ -104,7 +161,7 @@ export function RegistreDesPoches() {
         dateSortie: null,
         service: null,
         status: 'Disponible',
-        donorId: 0, // TODO(API): donor linkage not defined for bag creation
+        donorId: selectedDonorId,
       });
       await loadAll();
       setMode('list');
@@ -123,6 +180,40 @@ export function RegistreDesPoches() {
         <div className="card p-6">
           <div className="form-grid">
             <label>
+              <span className="field-label">Code Donneur <b>*</b></span>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  value={donorCode}
+                  disabled={selectedDonorId !== null}
+                  onChange={e => {
+                    setDonorCode(e.target.value);
+                    setSelectedDonorId(null);
+                    setDonorError(null);
+                    setForm(f => ({
+                      ...f,
+                      dateNaissance: '',
+                      sexe: '',
+                      groupage: '',
+                    }));
+                  }}
+                  placeholder="ID du donneur"
+                />
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={donorLoading || selectedDonorId !== null}
+                  onClick={handleDonorLookup}
+                >
+                  {donorLoading ? 'Recherche…' : 'Rechercher'}
+                </button>
+              </div>
+              {donorError && <span className="text-red-600 text-sm">{donorError}</span>}
+              {selectedDonorId !== null && (
+                <span className="text-green-600 text-sm">Donneur trouvé.</span>
+              )}
+            </label>
+            <label>
               <span className="field-label">Code (Numéro/Année) <b>*</b></span>
               <input value={form.code} disabled />
             </label>
@@ -136,7 +227,11 @@ export function RegistreDesPoches() {
             </label>
             <label>
               <span className="field-label">Groupage <b>*</b></span>
-              <select value={form.groupage} onChange={e => setForm(f => ({ ...f, groupage: e.target.value as BloodGroup | '' }))}>
+              <select
+                value={form.groupage}
+                disabled={selectedDonorId !== null}
+                onChange={e => setForm(f => ({ ...f, groupage: e.target.value as BloodGroup | '' }))}
+              >
                 <option value="">-- Sélectionner --</option>
                 {BLOOD_GROUPS.map(g => <option key={g}>{g}</option>)}
               </select>
@@ -150,6 +245,7 @@ export function RegistreDesPoches() {
               <input
                 type="date"
                 value={form.dateNaissance}
+                disabled={selectedDonorId !== null}
                 onChange={e => setForm(f => ({ ...f, dateNaissance: e.target.value }))}
               />
             </label>
@@ -159,7 +255,11 @@ export function RegistreDesPoches() {
             </label>
             <label>
               <span className="field-label">Sexe <b>*</b></span>
-              <select value={form.sexe} onChange={e => setForm(f => ({ ...f, sexe: e.target.value as Sexe | '' }))}>
+              <select
+                value={form.sexe}
+                disabled={selectedDonorId !== null}
+                onChange={e => setForm(f => ({ ...f, sexe: e.target.value as Sexe | '' }))}
+              >
                 <option value="">-- Sélectionner --</option>
                 {SEXES.map(s => <option key={s}>{s}</option>)}
               </select>

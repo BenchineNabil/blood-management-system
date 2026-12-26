@@ -4,7 +4,7 @@ import { TableauDeBord } from '@/pages/TableauDeBord';
 import { Donneurs } from '@/pages/Donneurs';
 import { RegistreDesPoches } from '@/pages/RegistreDesPoches';
 import { Sortie } from '@/pages/Sortie';
-import { Questionnaire } from '@/pages/Questionnaire';
+
 import { Statistiques } from '@/pages/Statistiques';
 import { Parametres } from '@/pages/Parametres';
 import { LoginPage } from '@/pages/LoginPage';
@@ -16,7 +16,7 @@ export type Screen =
   | 'Donneurs'
   | 'Registre des poches'
   | 'Sortie'
-  | 'Questionnaire'
+
   | 'Statistiques'
   | 'Paramètres';
 
@@ -49,7 +49,7 @@ export default function App() {
               {screen === 'Donneurs' && <Donneurs />}
               {screen === 'Registre des poches' && <RegistreDesPoches />}
               {screen === 'Sortie' && <Sortie />}
-              {screen === 'Questionnaire' && <Questionnaire />}
+            
               {screen === 'Statistiques' && <Statistiques />}
               {screen === 'Paramètres' && <Parametres />}
             </main>

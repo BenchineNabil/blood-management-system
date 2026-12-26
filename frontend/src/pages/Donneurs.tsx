@@ -169,7 +169,7 @@ export function Donneurs() {
   const handleDelete = async () => {
     if (!selected) return;
     setConfirmDelete(false);
-    // TODO(API): No DELETE /donors/:id endpoint defined. Showing message.
+    // NOTE : No DELETE /donors/:id endpoint defined. Showing message.(TODO LATER)
     setError('Suppression non disponible : endpoint DELETE /donors non défini dans l\'API.');
   };
 
