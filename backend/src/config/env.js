@@ -1,9 +1,9 @@
 
 import dotenv from "dotenv";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
-const port = Number(process.env.PORT || 5000);
+const port = Number(process.env.PORT || 4000);
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error("Invalid PORT in environment variables");
@@ -18,9 +18,11 @@ export const env = {
 
     jwtSecret: process.env.JWT_SECRET,
 
-    jwtExpiresIn: process.env.JWT_EXPIRES_IN || "1d",
+    jwtExpiresIn: process.env.JWT_EXPIRES_IN || "12h",
 
-    dbPath: process.env.DB_PATH || "./data/hemocare.db"
+    jwtRememberExpiresIn: process.env.JWT_REMEMBER_EXPIRES_IN || "30d",
+
+    dbPath: process.env.DB_PATH || "../database/hemocare.db"
 };
 
 if (!env.jwtSecret) {

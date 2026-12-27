@@ -1,23 +1,40 @@
-import { useState } from 'react';
-import { PageTitle } from '@/components/shared';
+import { useState, useEffect } from 'react';
+import { bagService } from '@/services/bagService';
+import { donorService } from '@/services/donorService';
+import { donationService } from '@/services/donationService';
+import { addDays, formatDate, today } from '@/utils/dates';
+import { BLOOD_GROUPS } from '@/types';
+import type { BagAPI, DonorAPI, DonationAPI } from '@/types';
+import { PageTitle, ErrorMessage } from '@/components/shared';
 import { Icon } from '@/components/Icon';
 import type { Screen } from '@/App';
 import { NotifyPanel, useOverdueCount } from '@/components/NotifyPanel';
 
-const BLOOD_GROUPS_STATS = [
-  ['O Pos', 42],
-  ['O Nég', 18],
-  ['A Pos', 35],
-  ['A Nég', 9],
-  ['B Pos', 21],
-  ['B Nég', 7],
-  ['AB Pos', 73],
-  ['AB Nég', 12],
-] as const;
-
 export function TableauDeBord({ navigate }: { navigate: (s: Screen) => void }) {
   const [showNotify, setShowNotify] = useState(false);
   const overdueCount = useOverdueCount(90);
+  const [data, setData] = useState<{ bags: BagAPI[]; donors: DonorAPI[]; donations: DonationAPI[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([bagService.getAll(), donorService.getAll(), donationService.getAll()])
+      .then(([bags, donors, donations]) => setData({ bags, donors, donations }))
+      .catch((e: Error) => setError(e.message));
+  }, []);
+
+  const bags = data?.bags ?? [];
+  const available = bags.filter(b => b.status === 'Disponible');
+  const expired = bags.filter(b => b.status === 'Périmé');
+  const weekAgo = addDays(today(), -7);
+  // Figures show "…" until loaded, so that zero always means zero.
+  const show = (n: number) => (data ? String(n) : '…');
+
+  const activity = [
+    ...bags.map(b => ({ title: 'Nouveau prélèvement', date: b.datePrelevement, numero: b.numero })),
+    ...bags.flatMap(b => (b.dateSortie ? [{ title: 'Poche sortie', date: b.dateSortie, numero: b.numero }] : [])),
+  ]
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 3);
 
   return (
     <>
@@ -50,13 +67,14 @@ export function TableauDeBord({ navigate }: { navigate: (s: Screen) => void }) {
           </div>
         }
       />
+      {error && <div className="mb-4"><ErrorMessage message={error} /></div>}
       <div className="grid grid-cols-4 gap-4 max-xl:grid-cols-2 max-sm:grid-cols-1">
         {(
           [
-            ['Poches disponibles', '284', '12 ajoutées cette semaine', 'drop', 'red'],
-            ["Prélèvements aujourd'hui", '7', '2 ajoutés cette heure', 'plus', 'violet'],
-            ['Poches périmées', '14', '2 à traiter', 'alert', 'amber'],
-            ['Donneurs actifs', '1 248', '36 ce mois', 'users', 'blue'],
+            ['Poches disponibles', show(available.length), `${show(available.filter(b => b.datePrelevement >= weekAgo).length)} prélevées depuis 7 jours`, 'drop', 'red'],
+            ["Prélèvements aujourd'hui", show(data?.donations.filter(d => d.donation_date.startsWith(today())).length ?? 0), formatDate(today()), 'plus', 'violet'],
+            ['Poches périmées', show(expired.length), 'à traiter', 'alert', 'amber'],
+            ['Donneurs enregistrés', show(data?.donors.length ?? 0), `${show(data?.donors.filter(d => d.created_at.startsWith(today().slice(0, 7))).length ?? 0)} ce mois`, 'users', 'blue'],
           ] as const
         ).map(([label, value, note, icon, color]) => (
           <div className="stat-card" key={label}>
@@ -81,10 +99,10 @@ export function TableauDeBord({ navigate }: { navigate: (s: Screen) => void }) {
             </button>
           </div>
           <div className="mt-7 grid grid-cols-4 gap-3 max-sm:grid-cols-2">
-            {BLOOD_GROUPS_STATS.map(([type, qty]) => (
+            {BLOOD_GROUPS.map(type => (
               <div className="blood-tile" key={type}>
                 <span>{type}</span>
-                <strong>{qty}</strong>
+                <strong>{show(available.filter(b => b.groupage === type).length)}</strong>
                 <small>poches</small>
               </div>
             ))}
@@ -92,20 +110,17 @@ export function TableauDeBord({ navigate }: { navigate: (s: Screen) => void }) {
         </div>
         <div className="card p-6">
           <h2>Activité récente</h2>
-          <p className="section-subtitle">Derniers prélèvements enregistrés</p>
+          <p className="section-subtitle">Derniers mouvements enregistrés</p>
           <div className="mt-5 space-y-5">
-            {[
-              ['Nouveau prélèvement', '1095/2026 · il y a 12 min'],
-              ['Nouveau prélèvement', '1094/2026 · il y a 38 min'],
-              ['Poche sortie', '1090/2026 · il y a 1 h'],
-            ].map(([title, meta]) => (
-              <div className="activity" key={meta}>
+            {data && activity.length === 0 && <p className="text-sm text-slate-400">Aucune activité.</p>}
+            {activity.map(({ title, date, numero }) => (
+              <div className="activity" key={`${title}-${numero}`}>
                 <div className="activity-icon red">
                   <Icon name="drop" size={16} />
                 </div>
                 <div>
                   <p>{title}</p>
-                  <span>{meta}</span>
+                  <span>{numero} · {formatDate(date)}</span>
                 </div>
               </div>
             ))}

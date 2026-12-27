@@ -2,7 +2,7 @@
 // Base URL from env, defaulting to /api as defined in the API document.
 // All requests include JSON headers and handle auth tokens (if any).
 
-const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
+const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:4000/api';
 
 export class ApiClientError extends Error {
   status: number;
@@ -31,6 +31,13 @@ export async function apiRequest<T>(
     ...options,
     headers,
   });
+
+  // An expired or outdated session goes back to the login page.
+  if (response.status === 401 && token && path !== '/auth/login') {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_user');
+    window.location.reload();
+  }
 
   if (!response.ok) {
     let message = `Erreur ${response.status}`;

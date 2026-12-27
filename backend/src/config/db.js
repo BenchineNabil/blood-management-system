@@ -29,4 +29,19 @@ db.pragma("busy_timeout = 5000");
 
 db.exec(fs.readFileSync(schemaFile, "utf8"));
 
+// CREATE TABLE IF NOT EXISTS never alters an existing table, so columns added
+// after the first release are applied here to keep older databases working.
+function addColumn(table, column, definition) {
+    const exists = db.pragma(`table_info(${table})`).some((c) => c.name === column);
+    if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+addColumn("blood_units", "numero", "TEXT");
+addColumn("blood_units", "site", "TEXT CHECK (site IN ('Fixe', 'Mobile'))");
+addColumn("blood_units", "donation_type", "TEXT CHECK (donation_type IN ('Rég', 'Occ'))");
+addColumn("blood_units", "issue_date", "TEXT");
+addColumn("blood_units", "service", "TEXT");
+
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_blood_units_numero ON blood_units(numero)");
+
 export default db;

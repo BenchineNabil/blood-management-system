@@ -88,3 +88,24 @@ export function isExpired(expirationDate) {
 
     return daysLeft !== null && daysLeft < 0;
 }
+
+// The frontend pre-fills dates with the UTC day; a user may also pick their
+// local day, which can be one ahead just after midnight. Accept both.
+export function latestToday() {
+    const now = new Date();
+    const local = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        .map((n) => String(n).padStart(2, "0"))
+        .join("-");
+    const utc = now.toISOString().slice(0, 10);
+    return local > utc ? local : utc;
+}
+
+export function todayISO() {
+    return new Date().toISOString().slice(0, 10);
+}
+
+export function addDays(isoDate, days) {
+    const date = new Date(`${isoDate}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+}

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import validate from '../middlewares/validate.js';
 import { requireAuth } from '../middlewares/auth.js';
@@ -14,7 +14,7 @@ const loginLimiter = rateLimit({
   skipSuccessfulRequests: true,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: { error: 'Too many login attempts. Try again in a few minutes.' },
+  message: { error: 'Trop de tentatives. Réessayez dans quelques minutes.' },
 });
 
 const loginBody = z.object({

@@ -197,3 +197,28 @@ ON blood_request_items(request_id);
 
 CREATE INDEX IF NOT EXISTS idx_request_units_unit
 ON blood_request_units(unit_id);
+
+-- =========================================
+-- 9. APPLICATION USERS AND SETTINGS
+-- =========================================
+-- blood_units also gets numero, site, donation_type, issue_date and service.
+-- Those columns are added by backend/src/config/db.js so that existing
+-- databases are upgraded in place.
+
+CREATE TABLE IF NOT EXISTS users (
+    user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    username TEXT NOT NULL,
+    fullname TEXT NOT NULL,
+    hashedpassword TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'Infirmier'
+        CHECK (role IN ('Admin', 'Infirmier', 'Gestionnaire')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO settings (key, value) VALUES ('dureePeremptionJours', '35');
