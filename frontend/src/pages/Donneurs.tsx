@@ -297,9 +297,9 @@ export function Donneurs() {
                         <td>{formatDate(don.donation_date)}</td>
                         <td>—</td>
                         <td>{i + 1}</td>
-                        <td>450</td>
                         <td>—</td>
-                        <td><span className="status status-green">NEG</span></td>
+                        <td>—</td>
+                        <td>—</td>
                       </tr>
                     ))
                   )}

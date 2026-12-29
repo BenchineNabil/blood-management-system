@@ -90,16 +90,6 @@ export function LoginPage({ onLogin }: { onLogin: () => void }) {
             {loading ? t('loading') : t('login_btn')}
           </button>
         </form>
-
-        {/* Demo hint */}
-        <div className="login-hint">
-          <strong>Comptes de démonstration :</strong>
-          <ul>
-            <li>elena@hemocare.dz / <code>admin123</code></li>
-            <li>karim@hemocare.dz / <code>infirmier</code></li>
-            <li>nadia@hemocare.dz / <code>gestion</code></li>
-          </ul>
-        </div>
       </div>
     </div>
   );

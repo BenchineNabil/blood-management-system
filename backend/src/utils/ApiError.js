@@ -3,10 +3,12 @@ export default class ApiError extends Error {
     constructor(statusCode, message, details = null) {
         super(message);
 
-        this.statusCode = statusCode;
         this.name = "ApiError";
+        this.statusCode = statusCode;
         this.details = details;
 
-        Object.setPrototypeOf(this, ApiError.prototype);
+        Object.setPrototypeOf(this, new.target.prototype);
+
+        Error.captureStackTrace?.(this, this.constructor);
     }
 }
